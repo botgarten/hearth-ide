@@ -204,10 +204,12 @@ final class AgentHost {
             if !run.canResume || !(run.sessionID.map(Self.validSessionID) ?? true) { run.sessionID = nil }
             args = run.kind.arguments(resume: run.sessionID, options: run.options)
         }
+        let dark = NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
         let launch: SandboxManager.Launch
         do {
             launch = try SandboxManager.prepare(.agent(run.kind), runID: run.id, directory: run.directory,
-                                                arguments: args, statusHooks: run.purpose == .session)
+                                                arguments: args, statusHooks: run.purpose == .session,
+                                                darkBackground: dark)
         } catch {
             run.error = error.localizedDescription
             run.status = .blocked
@@ -218,7 +220,6 @@ final class AgentHost {
         let events = SandboxManager.runDirectory(run.id).appendingPathComponent("events.jsonl")
         run.eventOffset = (try? FileManager.default.attributesOfItem(atPath: events.path)[.size] as? UInt64) ?? 0
 
-        let dark = NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
         let view = run.terminal ?? LocalProcessTerminalView(frame: NSRect(x: 0, y: 0, width: 800, height: 500))
         if run.terminal == nil {
             let delegate = AgentTerminalDelegate(view: view)

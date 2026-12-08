@@ -190,7 +190,13 @@ struct AgentTerminalHost: NSViewRepresentable {
             DispatchQueue.main.async { terminal.window?.makeFirstResponder(terminal) }
         }
         if run.themedDark != dark || run.themedScale != scale || run.themedTheme != theme {
+            let recoloured = run.themedDark != nil && (run.themedDark != dark || run.themedTheme != theme)
             TerminalTheme.apply(to: terminal, dark: dark, scale: scale)
+            if recoloured, run.isRunning, run.kind == .claude {
+                // Colour-scheme report (mode 2031): Claude Code then asks for the new background
+                // (OSC 11) and switches its "auto" theme. Written to the process directly, not as typing.
+                terminal.process?.send(data: ArraySlice(Array("\u{1b}[?997;\(dark ? 1 : 2)n".utf8)))
+            }
             run.themedDark = dark
             run.themedTheme = theme
             run.themedScale = scale

@@ -104,6 +104,27 @@ struct AgentHome: Equatable {
             try fm.createDirectory(atPath: (path as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
             try fm.copyItem(atPath: seed.target, toPath: path)
         }
+        if kind == .claude { Self.defaultClaudeTheme(config: root + "/.claude.json") }
+    }
+
+    /// Claude Code falls back to its dark theme when none is chosen, which is unreadable on
+    /// Hearth's light themes. "auto" asks the terminal for its background (OSC 11) instead.
+    /// A theme the user picked inside Hearth (/theme) stays.
+    static func defaultClaudeTheme(config path: String) {
+        let fm = FileManager.default
+        guard let data = fm.contents(atPath: path) else {
+            if !fm.fileExists(atPath: path) {
+                fm.createFile(atPath: path, contents: Data(#"{"theme":"auto"}"#.utf8), attributes: [.posixPermissions: 0o600])
+            }
+            return
+        }
+        guard var json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], json["theme"] == nil else { return }
+        json["theme"] = "auto"
+        guard let out = try? JSONSerialization.data(withJSONObject: json, options: [.prettyPrinted, .withoutEscapingSlashes])
+        else { return }
+        // .atomic replaces the file and would drop its mode; keep it private like Claude does.
+        try? out.write(to: URL(fileURLWithPath: path), options: .atomic)
+        try? fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: path)
     }
 
     /// Where Claude Code keeps its transcripts for this home (used to decide whether a session can resume).

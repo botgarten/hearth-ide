@@ -31,6 +31,36 @@ struct AgentHomeTests {
         try require(try String(contentsOfFile: home + "/.claude/settings.json", encoding: .utf8) == #"{"theme":"dark"}"#, "Host settings changed")
     }
 
+    @Test func claudeFollowsTheTerminalThemeUnlessOneWasChosen() throws {
+        let dir = try temporaryFolder("hearth-theme")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        func theme(_ path: String) throws -> String? {
+            let data = try need(FileManager.default.contents(atPath: path))
+            return (try JSONSerialization.jsonObject(with: data) as? [String: Any])?["theme"] as? String
+        }
+        // Fresh home: created with "auto".
+        let fresh = dir.appendingPathComponent("fresh.json").path
+        AgentHome.defaultClaudeTheme(config: fresh)
+        try require(try theme(fresh) == "auto", "No theme in a new config")
+        // Existing config without a theme: "auto" added, the rest kept.
+        let existing = dir.appendingPathComponent("existing.json").path
+        try #"{"numStartups":3,"projects":{"/a":{"x":1}}}"#.write(toFile: existing, atomically: true, encoding: .utf8)
+        AgentHome.defaultClaudeTheme(config: existing)
+        try require(try theme(existing) == "auto", "Theme not added")
+        let kept = try JSONSerialization.jsonObject(with: try need(FileManager.default.contents(atPath: existing))) as? [String: Any]
+        try require(kept?["numStartups"] as? Int == 3 && kept?["projects"] != nil, "Config contents lost")
+        // A theme the user picked stays.
+        let chosen = dir.appendingPathComponent("chosen.json").path
+        try #"{"theme":"light-daltonized"}"#.write(toFile: chosen, atomically: true, encoding: .utf8)
+        AgentHome.defaultClaudeTheme(config: chosen)
+        try require(try theme(chosen) == "light-daltonized", "User theme overwritten")
+        // Unreadable JSON is left alone.
+        let broken = dir.appendingPathComponent("broken.json").path
+        try "{nope".write(toFile: broken, atomically: true, encoding: .utf8)
+        AgentHome.defaultClaudeTheme(config: broken)
+        try require(try String(contentsOfFile: broken, encoding: .utf8) == "{nope", "Broken config rewritten")
+    }
+
     @Test func eachAgentHasAPlan() {
         for kind in AgentKind.allCases {
             let layout = AgentHome.layout(for: kind, support: "/s", home: "/h")

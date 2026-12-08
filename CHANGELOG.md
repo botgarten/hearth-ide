@@ -1,5 +1,9 @@
 # Hearth IDE – Änderungen
 
+## Unveröffentlicht
+
+- **Behoben: Claude Code in hellen Themes.** Claude lief in Hearth immer mit seinem dunklen Theme, weil in Hearths eigenem Claude-Ordner kein Theme gewählt war – auf hellem Hintergrund war der Chat teils schwer lesbar. Hearth stellt Claude jetzt auf „auto“: Claude fragt das Terminal nach der Hintergrundfarbe und folgt so dem Hearth-Theme, auch beim Umschalten während einer laufenden Session. Ein selbst gewähltes Theme (`/theme`) bleibt erhalten. Agents bekommen außerdem `COLORFGBG` passend zum Theme.
+
 ## 0.17.0 · 2026-12-08
 
 - **Automatisch speichern im Editor:** Unter Einstellungen ▸ Allgemein ▸ Editor lässt sich Auto-Save einschalten – „Nach einer kurzen Pause“ (eine Sekunde nach dem letzten Tippen, wie in VS Code) oder „Beim Fokuswechsel“ (Wechsel von Tab, Editor oder App, wie in IntelliJ); beim Beenden wird ebenfalls gespeichert. Eine Datei, die ein Agent zwischenzeitlich geändert hat, wird nie überschrieben: Sie bleibt ungespeichert und der Editor zeigt die Konfliktleiste.

@@ -215,7 +215,7 @@ enum SandboxManager {
     /// Writes the profile (and status hooks) for one sandbox and returns how to start it.
     static func prepare(_ purpose: SandboxPurpose, runID: String, directory: String, arguments agentArguments: [String],
                         statusHooks: Bool = true, openPorts extraPorts: [Int] = [], gitHosts: [String] = [],
-                        extraDomains: [String] = []) throws -> Launch {
+                        extraDomains: [String] = [], darkBackground: Bool? = nil) throws -> Launch {
         let kind = purpose.kind
         let settings = SandboxSettings.load()
         let nono = locateNono()
@@ -267,6 +267,8 @@ enum SandboxManager {
         env["TERM"] = "xterm-256color"
         env["COLORTERM"] = "truecolor"
         env["TERM_PROGRAM"] = "hearth"
+        // Light or dark background for programs that can't ask the terminal (and Claude's first frame).
+        if let darkBackground { env["COLORFGBG"] = darkBackground ? "15;0" : "0;15" }
         env["HEARTH_RUN_ID"] = runID
         env["NONO_NO_UPDATE_CHECK"] = "1"
         env["NONO_NO_SAVE_PROMPT"] = "1"
