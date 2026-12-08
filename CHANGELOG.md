@@ -1,6 +1,6 @@
 # Hearth IDE – Änderungen
 
-## Unveröffentlicht
+## 0.17.1 · 2026-12-08
 
 - **Behoben: Claude Code in hellen Themes.** Claude lief in Hearth immer mit seinem dunklen Theme, weil in Hearths eigenem Claude-Ordner kein Theme gewählt war – auf hellem Hintergrund war der Chat teils schwer lesbar. Hearth stellt Claude jetzt auf „auto“: Claude fragt das Terminal nach der Hintergrundfarbe und folgt so dem Hearth-Theme, auch beim Umschalten während einer laufenden Session. Ein selbst gewähltes Theme (`/theme`) bleibt erhalten. Agents bekommen außerdem `COLORFGBG` passend zum Theme.
 
