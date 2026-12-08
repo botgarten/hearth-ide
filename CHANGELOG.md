@@ -1,6 +1,6 @@
 # Hearth IDE – Änderungen
 
-## Unveröffentlicht
+## 0.17.0 · 2026-12-08
 
 - **Automatisch speichern im Editor:** Unter Einstellungen ▸ Allgemein ▸ Editor lässt sich Auto-Save einschalten – „Nach einer kurzen Pause“ (eine Sekunde nach dem letzten Tippen, wie in VS Code) oder „Beim Fokuswechsel“ (Wechsel von Tab, Editor oder App, wie in IntelliJ); beim Beenden wird ebenfalls gespeichert. Eine Datei, die ein Agent zwischenzeitlich geändert hat, wird nie überschrieben: Sie bleibt ungespeichert und der Editor zeigt die Konfliktleiste.
 - **Sandbox ein- und ausschaltbar:** Ganz oben unter Einstellungen ▸ Sandbox entscheidest du selbst, ob Agents, Build & Deployment, Git und Hooks in der nono-Sandbox laufen. Ausschalten fragt nach und zeigt danach eine dauerhafte Warnung; Agents und Build & Deployment tragen dann das orange Abzeichen „Keine Sandbox“. Laufende Sessions behalten ihre Sandbox bis zum Neustart. Ohne Sandbox gelten die Sandbox-Regeln und Zugangsdaten im Proxy-Modus nicht. Standard bleibt: an.
