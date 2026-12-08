@@ -38,6 +38,8 @@ final class AgentRun: Identifiable {
     var launchCount = 0
     /// New sandbox rules are waiting for this session; it restarts once its current turn ends.
     var restartPending = false
+    /// False when the last start ran without nono (sandbox switched off in the settings).
+    var sandboxed = true
 
     /// Steps and decisions the agent recorded with `hearth-journal`, plus the user's revocations.
     var journal = Journal()
@@ -211,6 +213,7 @@ final class AgentHost {
             run.status = .blocked
             return
         }
+        run.sandboxed = launch.sandboxed
         // Read only events written from now on.
         let events = SandboxManager.runDirectory(run.id).appendingPathComponent("events.jsonl")
         run.eventOffset = (try? FileManager.default.attributesOfItem(atPath: events.path)[.size] as? UInt64) ?? 0

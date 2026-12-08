@@ -44,6 +44,9 @@ struct SandboxSettings: Codable, Equatable {
         }
     }
 
+    /// Off: agents, Build & Deployment and Git run directly on the Mac, without nono.
+    /// The user's own decision; nothing a repository or an agent can switch.
+    var enabled = true
     var domains: [String] = []
     var ports: [Int] = []
     var folders: [Folder] = []
@@ -58,6 +61,7 @@ struct SandboxSettings: Codable, Equatable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
         domains = try c.decodeIfPresent([String].self, forKey: .domains) ?? []
         ports = try c.decodeIfPresent([Int].self, forKey: .ports) ?? []
         folders = try c.decodeIfPresent([Folder].self, forKey: .folders) ?? []

@@ -1,5 +1,11 @@
 # Hearth IDE – Änderungen
 
+## Unveröffentlicht
+
+- **Automatisch speichern im Editor:** Unter Einstellungen ▸ Allgemein ▸ Editor lässt sich Auto-Save einschalten – „Nach einer kurzen Pause“ (eine Sekunde nach dem letzten Tippen, wie in VS Code) oder „Beim Fokuswechsel“ (Wechsel von Tab, Editor oder App, wie in IntelliJ); beim Beenden wird ebenfalls gespeichert. Eine Datei, die ein Agent zwischenzeitlich geändert hat, wird nie überschrieben: Sie bleibt ungespeichert und der Editor zeigt die Konfliktleiste.
+- **Sandbox ein- und ausschaltbar:** Ganz oben unter Einstellungen ▸ Sandbox entscheidest du selbst, ob Agents, Build & Deployment, Git und Hooks in der nono-Sandbox laufen. Ausschalten fragt nach und zeigt danach eine dauerhafte Warnung; Agents und Build & Deployment tragen dann das orange Abzeichen „Keine Sandbox“. Laufende Sessions behalten ihre Sandbox bis zum Neustart. Ohne Sandbox gelten die Sandbox-Regeln und Zugangsdaten im Proxy-Modus nicht. Standard bleibt: an.
+- **Behoben: „Alles ablehnen“ und „Zurücksetzen“ im Editor** ließen eine Änderung übrig, wenn sich nur der Zeilenumbruch am Dateiende unterschied, und funktionierten bei Dateien mit Windows-Zeilenenden (CRLF) nicht. Beides stellt jetzt exakt den Stand aus dem Git-Index wieder her.
+
 ## 0.16.0 · 2026-11-27
 
 - **Spec-Modus: geführt oder frei.** Jede Spec läuft wahlweise **geführt** oder **frei** (Umschalter oben im Bereich, jederzeit änderbar). Geführt zeigt eine Reise-Leiste Anforderungen → Design → Aufgaben → Umsetzung im Hearth-Flammenstil und darunter immer genau den nächsten Schritt: was du bekommst, der Start-Knopf, der **Live-Status des Agenten** („Der Agent schreibt das Design… arbeitet seit 1:42“, „Der Agent wartet auf dich – im Chat antworten“), dann die Durchsicht mit **Qualitätsprüfung**, Dokumentvorschau und einer **Checkliste**, die vor der Freigabe abgehakt sein will. In der Umsetzung: Fortschrittsring, „Als Nächstes“-Karte mit den erfüllten Kriterien, Aufgaben und Abdeckung; am Ende eine Abschlusskarte mit Statistik und „Gegen die Anforderungen prüfen“.

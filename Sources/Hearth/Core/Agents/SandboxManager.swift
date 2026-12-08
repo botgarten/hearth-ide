@@ -27,6 +27,12 @@ enum SandboxManager {
 
     // MARK: Locating tools
 
+    /// Whether new starts run in nono (Settings ▸ Sandbox).
+    static var isEnabled: Bool { SandboxSettings.load().enabled }
+
+    /// Commands can be started: the sandbox is off, or nono is there.
+    static var canRun: Bool { !isEnabled || locateNono() != nil }
+
     /// nono: HEARTH_NONO_BIN, the app bundle, a development checkout's Vendor folder, then PATH.
     static func locateNono() -> URL? {
         let fm = FileManager.default
@@ -176,6 +182,8 @@ enum SandboxManager {
         let arguments: [String]
         let environment: [String]
         let directory: String
+        /// False when the sandbox is switched off in the settings.
+        var sandboxed = true
     }
 
     /// Checks a folder a sandbox should work in: below home, not a protected area.
@@ -209,9 +217,13 @@ enum SandboxManager {
                         statusHooks: Bool = true, openPorts extraPorts: [Int] = [], gitHosts: [String] = [],
                         extraDomains: [String] = []) throws -> Launch {
         let kind = purpose.kind
-        guard let nono = locateNono() else { throw Failure.nonoMissing }
+        let settings = SandboxSettings.load()
+        let nono = locateNono()
+        if settings.enabled, nono == nil { throw Failure.nonoMissing }
         guard let agent = locate(kind) else { throw Failure.agentMissing(kind) }
-        let resolved = try validateWorkdir(directory)
+        // Without the sandbox the folder rules (below home, not protected) are the sandbox's, not needed.
+        let resolved = settings.enabled ? try validateWorkdir(directory)
+            : URL(fileURLWithPath: directory).resolvingSymlinksInPath().standardizedFileURL.path
 
         let agentHome = AgentHome.layout(for: kind, support: supportDirectory.path, home: NSHomeDirectory())
         try agentHome.prepare()
@@ -243,14 +255,6 @@ enum SandboxManager {
             program = "/bin/sh"
         }
 
-        let hooks = agentHome.root.map { claudeHookScripts(settingsFile: $0 + "/settings.json") } ?? []
-        let policy = SandboxPolicy.make(purpose, context(runDirectory: runDir, directory: resolved, settings: .load(),
-                                                         hookScripts: kind == .claude ? hooks : [],
-                                                         gitHosts: gitHosts, extraDomains: extraDomains,
-                                                         extraPorts: openPorts))
-        let profileURL = runDir.appendingPathComponent("nono-profile.json")
-        try policy.profileData.write(to: profileURL, options: .atomic)
-
         var env = ProcessInfo.processInfo.environment
         // Never pass on state of an agent session Hearth itself was started from.
         for key in env.keys where key == "CLAUDECODE" || key.hasPrefix("CLAUDE_CODE_") || key.hasPrefix("CLAUDE_AGENT_SDK")
@@ -271,6 +275,19 @@ enum SandboxManager {
         // The agent's private configuration folder (also set in the profile).
         env.merge(agentHome.environment) { $1 }
         env.merge(extraEnv) { $1 }
+
+        guard settings.enabled, let nono else {
+            // Sandbox off in the settings: the same program, directly on the Mac.
+            return Launch(executable: program, arguments: args, environment: env.map { "\($0.key)=\($0.value)" },
+                          directory: resolved, sandboxed: false)
+        }
+        let hooks = agentHome.root.map { claudeHookScripts(settingsFile: $0 + "/settings.json") } ?? []
+        let policy = SandboxPolicy.make(purpose, context(runDirectory: runDir, directory: resolved, settings: settings,
+                                                         hookScripts: kind == .claude ? hooks : [],
+                                                         gitHosts: gitHosts, extraDomains: extraDomains,
+                                                         extraPorts: openPorts))
+        let profileURL = runDir.appendingPathComponent("nono-profile.json")
+        try policy.profileData.write(to: profileURL, options: .atomic)
 
         let nonoArgs = ["run", "--silent", "--profile", profileURL.path, "--allow-cwd", "--no-diagnostics",
                         "--log-file", runDir.appendingPathComponent("nono.log").path]

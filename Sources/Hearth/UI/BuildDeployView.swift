@@ -95,7 +95,10 @@ struct BuildDeployView: View {
 
     @ViewBuilder
     private var sandboxBadge: some View {
-        if let conn = connection {
+        if connection != nil, !model.sandboxSettings.enabled {
+            Pill(text: String(localized: "No sandbox"), color: .orange, symbol: "exclamationmark.shield")
+                .help("The sandbox is switched off in the settings: tasks run directly on your Mac.")
+        } else if let conn = connection {
             Pill(text: "Sandbox · nono", color: .green, symbol: "lock.shield.fill")
                 .help("Every task runs in its own nono sandbox for this folder – never directly on the Mac.")
         } else {

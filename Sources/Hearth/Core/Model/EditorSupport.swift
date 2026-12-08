@@ -46,3 +46,26 @@ enum TabOrdering {
         return result
     }
 }
+
+/// Settings ▸ General ▸ Editor: save edits without ⌘S, as in VS Code or IntelliJ.
+enum EditorAutoSave: String, CaseIterable, Identifiable {
+    case off, afterDelay, onFocusChange
+    var id: String { rawValue }
+
+    static let key = "editor.autoSave"
+    /// Pause after the last keystroke before `afterDelay` saves.
+    static let delay: Duration = .seconds(1)
+
+    static var current: EditorAutoSave {
+        get { UserDefaults.standard.string(forKey: key).flatMap(EditorAutoSave.init(rawValue:)) ?? .off }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: key) }
+    }
+
+    var title: String {
+        switch self {
+        case .off: String(localized: "Off")
+        case .afterDelay: String(localized: "After a short pause")
+        case .onFocusChange: String(localized: "When the focus changes")
+        }
+    }
+}

@@ -75,6 +75,10 @@ final class AppModel {
             runCommand: { root, command, timeout in await Self.runHookCommand(root: root, command: command, timeout: timeout) }))
         editor.workspaceRoot = { [weak self] in self?.workspaceRoot }
         editor.notify = { [weak self] in self?.toast($0) }
+        editor.didAutoSave = { [weak self] in self?.workspace.revision += 1 }
+        NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.editor.focusChanged() }
+        }
         layout.notify = { [weak self] in self?.toast($0) }
         layout.onPaneClosed = { [weak self] in self?.editor.paneClosed($0) }
         textZoom.notify = { [weak self] in self?.toast($0) }
@@ -187,9 +191,9 @@ final class AppModel {
 
     @ObservationIgnored private var runners: [String: NonoCommandRunner] = [:]
 
-    /// Hearth's sandbox for commands in `root` (nil when nono is missing).
+    /// Hearth's sandbox for commands in `root` (nil when nono is missing and the sandbox is on).
     func runner(root: String, purpose: SandboxPurpose = .build) -> NonoCommandRunner? {
-        guard SandboxManager.locateNono() != nil else { return nil }
+        guard SandboxManager.canRun else { return nil }
         let id = Self.runnerID(root: root, purpose: purpose)
         let runner = runners[id] ?? NonoCommandRunner(root: root, purpose: purpose)
         runners[id] = runner
@@ -220,7 +224,7 @@ final class AppModel {
 
     /// A hook's shell command, in Hearth's Build & Deployment sandbox for the folder.
     nonisolated static func runHookCommand(root: String, command: String, timeout: Int?) async -> AgentHooksEngine.CommandResult {
-        guard SandboxManager.locateNono() != nil else {
+        guard SandboxManager.canRun else {
             return .init(exitCode: nil, output: String(localized: "nono is missing: the command was not run."))
         }
         let runner = NonoCommandRunner(root: root, purpose: .build)

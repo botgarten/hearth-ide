@@ -87,6 +87,7 @@ private struct GeneralSettings: View {
     private let appearance = State(initialValue: AppAppearance.current)
     private let lastWindow = State(initialValue: QuitPreferences.onLastWindow)
     private let welcome = State(initialValue: AppModel.welcomeEnabled)
+    private let autoSave = State(initialValue: EditorAutoSave.current)
     @AppStorage(JournalSupport.enabledKey) private var journalEnabled = true
     private let language = State(initialValue: AppLanguage.chosen)
 
@@ -119,6 +120,17 @@ private struct GeneralSettings: View {
                     ForEach([AppAppearance.hearthLight, .darcula, .storm]) { Text($0.title).tag($0) }
                 }
                 Text("Hearth Light, Darcula and Storm also colour the editor, the syntax and the terminals. With iTerm2 as your terminal, the macOS themes keep your iTerm2 colours.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section("Editor") {
+                Picker("Auto-save", selection: Binding(get: { autoSave.wrappedValue }, set: {
+                    autoSave.wrappedValue = $0
+                    EditorAutoSave.current = $0
+                    if $0 != .off { model.editor.autoSave() }
+                })) {
+                    ForEach(EditorAutoSave.allCases) { Text($0.title).tag($0) }
+                }
+                Text("Saves your edits without ⌘S – after a second without typing, or when you switch tabs, editors or apps. A file an agent changed in the meantime is never overwritten; the editor asks first.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Terminal") {
@@ -259,17 +271,43 @@ private struct SandboxRuleSettings: View {
     private let port = State(initialValue: "")
     private let previewKind = State(initialValue: AgentKind.claude)
     private let error = State(initialValue: String?.none)
+    private let confirmOff = State(initialValue: false)
 
     var body: some View {
         Form {
+            Section {
+                Toggle("Run agents, Build & Deployment and Git in the nono sandbox", isOn: Binding(
+                    get: { model.sandboxSettings.enabled },
+                    set: { on in
+                        if on { model.updateSandboxSettings { $0.enabled = true } } else { confirmOff.wrappedValue = true }
+                    }))
+                if model.sandboxSettings.enabled {
+                    Text("Recommended. Every start gets its own sandbox with the rules below.")
+                        .font(.caption).foregroundStyle(.secondary)
+                } else {
+                    Label("The sandbox is off: agents and tasks run directly on your Mac and can read and change everything your user can – SSH keys, other projects, your shell configuration. The rules below and credentials in proxy mode do not apply.",
+                          systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption).foregroundStyle(.orange)
+                }
+            } header: {
+                Text("Sandbox")
+            }
+            .confirmationDialog("Switch off the sandbox?", isPresented: confirmOff.projectedValue) {
+                Button("Switch off", role: .destructive) { model.updateSandboxSettings { $0.enabled = false } }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("New agent sessions, Build & Deployment tasks and Git commands then run without nono, with your user’s full access. Running sessions keep their sandbox until they restart.")
+            }
+
             Section {
                 Label("Write only in the session’s folder and in the agent’s settings folder", systemImage: "folder")
                 Label("Blocked: SSH keys, shell configuration, browser data, cloud credentials, the rest of your home folder", systemImage: "hand.raised")
                 Label("Network: LLM APIs, package registries, GitHub/GitLab, documentation and the agent’s API hosts", systemImage: "network")
             } header: {
-                Text("Base rules (always on)")
+                Text("Base rules")
             }
             .font(.callout)
+            .disabled(!model.sandboxSettings.enabled)
 
             Section {
                 ForEach(model.sandboxSettings.domains, id: \.self) { d in

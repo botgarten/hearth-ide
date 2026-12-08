@@ -9,7 +9,9 @@ final class PreviewDocument {
 
     let url: URL
     var kind: Kind = .text
-    var text = ""
+    var text = "" { didSet { onEdit?() } }
+    /// Set by the editor store: every change of `text` (typing, revert, reload) – drives auto-save.
+    @ObservationIgnored var onEdit: (() -> Void)?
     var savedText = ""
     var image: NSImage?
     var diskDate: Date?
@@ -136,8 +138,9 @@ private struct EditorDocumentView: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if let search = model.editor.usages, search.pane == paneID { UsagesPanel(search: search, root: root) }
             }
-            .onChange(of: group.file, initial: true) { _, new in
+            .onChange(of: group.file, initial: true) { old, new in
                 if let new, model.editor.document(for: new).isEditableKind { lastEditable.wrappedValue = new }
+                if old != new { model.editor.focusChanged() }
             }
     }
 
@@ -682,12 +685,7 @@ private struct EditorDocumentView: View {
 
     private func revertAll() {
         guard let doc = document, !doc.isDirty else { return }
-        // Bottom-up so earlier line numbers stay valid.
-        var text = doc.text
-        for h in currentDiff.hunks.sorted(by: { $0.newStart > $1.newStart }) {
-            text = InlineDiff.reverting(h, in: text)
-        }
-        doc.text = text
+        doc.text = InlineDiff.revertingAll(currentDiff.hunks, in: doc.text)
         if case .saved = doc.save(force: false) {
             selectedHunk.wrappedValue = nil
             changed(String(localized: "All changes discarded"), next: false)

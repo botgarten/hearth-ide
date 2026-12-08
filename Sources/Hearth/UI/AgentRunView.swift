@@ -70,7 +70,7 @@ struct AgentRunView: View {
                 .scaledFont(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            SandboxBadge(kind: run.kind, running: run.isRunning)
+            SandboxBadge(kind: run.kind, running: run.isRunning, sandboxed: run.sandboxed)
             if run.isRunning {
                 Button { model.agents.stop(run) } label: { Image(systemName: "stop.circle") }
                     .help("End session")
@@ -125,8 +125,20 @@ struct AgentRunView: View {
 struct SandboxBadge: View {
     let kind: AgentKind
     let running: Bool
+    var sandboxed = true
 
     var body: some View {
+        if sandboxed { badge } else {
+            Label("No sandbox", systemImage: "exclamationmark.shield")
+                .font(.caption.bold())
+                .padding(.horizontal, 7).padding(.vertical, 3)
+                .foregroundStyle(Color.orange)
+                .background(Color.orange.opacity(0.12), in: Capsule())
+                .help("The sandbox is switched off in the settings: this agent runs directly on your Mac, with your user’s full access.")
+        }
+    }
+
+    private var badge: some View {
         Label("Sandbox", systemImage: running ? "lock.shield.fill" : "lock.shield")
             .font(.caption.bold())
             .padding(.horizontal, 7).padding(.vertical, 3)

@@ -53,6 +53,9 @@ final class EditorStore {
     /// Folder of the selected session (relative paths, definition search).
     @ObservationIgnored var workspaceRoot: () -> String? = { nil }
     @ObservationIgnored var notify: (String) -> Void = { _ in }
+    /// After auto-save wrote files (Git and Directory panes refresh).
+    @ObservationIgnored var didAutoSave: () -> Void = {}
+    @ObservationIgnored private var autoSaveTask: Task<Void, Never>?
 
     init(layout: LayoutStore) {
         self.layout = layout
@@ -62,7 +65,7 @@ final class EditorStore {
 
     var groups: [UUID: EditorGroup] = [:]
     /// Preview pane that receives openPreview() and the editor shortcuts.
-    var activeEditorID: UUID? { didSet { if oldValue != activeEditorID { invalidateDefinition() } } }
+    var activeEditorID: UUID? { didSet { if oldValue != activeEditorID { invalidateDefinition(); focusChanged() } } }
     /// Holds tabs while no Preview pane exists (e.g. restored state before layout).
     private let looseEditor = EditorGroup()
 
@@ -209,8 +212,42 @@ final class EditorStore {
     func document(for url: URL) -> PreviewDocument {
         if let d = documents[url] { return d }
         let d = PreviewDocument(url: url)
+        d.onEdit = { [weak self] in self?.edited() }
         documents[url] = d
         return d
+    }
+
+    // MARK: Auto-save
+
+    private func edited() {
+        guard EditorAutoSave.current == .afterDelay else { return }
+        autoSaveTask?.cancel()
+        autoSaveTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: EditorAutoSave.delay)
+            guard !Task.isCancelled else { return }
+            self?.autoSave()
+        }
+    }
+
+    /// Focus moved (other tab, other app): saves when auto-save is "when focus changes".
+    func focusChanged() {
+        if EditorAutoSave.current == .onFocusChange { autoSave() }
+    }
+
+    /// Writes every document with unsaved edits. Never overwrites a file someone else changed
+    /// in the meantime: that one keeps its edits and shows the conflict bar.
+    func autoSave() {
+        autoSaveTask?.cancel()
+        autoSaveTask = nil
+        var saved = 0
+        for doc in unsavedDocuments where !doc.changedOnDisk {
+            switch doc.save(force: false) {
+            case .saved: saved += 1
+            case .conflict: doc.changedOnDisk = true
+            case .failed(let message): notify(String(localized: "Auto-save failed for \(doc.url.lastPathComponent): \(message)"))
+            }
+        }
+        if saved > 0 { didAutoSave() }
     }
 
     var unsavedDocuments: [PreviewDocument] { documents.values.filter(\.isDirty) }

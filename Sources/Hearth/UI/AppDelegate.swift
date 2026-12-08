@@ -68,6 +68,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func shouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if let model = Self.model, EditorAutoSave.current != .off { model.editor.autoSave() }
         if let model = Self.model, !model.editor.unsavedDocuments.isEmpty, Snapshotter.directory == nil {
             let docs = model.editor.unsavedDocuments
             let alert = NSAlert()
