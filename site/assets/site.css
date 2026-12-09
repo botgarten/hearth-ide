@@ -292,3 +292,9 @@ section h2 .lit { color: var(--flame); }
   .ring.is-3d .inside-label { display: none; }
   .hero3d-hint { font-size: .74rem; }
 }
+
+/* Pointer to the successor app, above the header */
+.successor { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; gap: .6rem; flex-wrap: wrap; margin: 0 auto 0; padding: .7rem 1rem; border-radius: 0 0 14px 14px; font-size: .92rem; color: var(--ash); text-decoration: none; text-align: center; background: rgba(255, 166, 43, .1); border: 1px solid rgba(255, 166, 43, .35); border-top: 0; transition: background .3s var(--ease), border-color .3s var(--ease); }
+.successor:hover { background: rgba(255, 166, 43, .18); border-color: rgba(255, 166, 43, .7); }
+.successor b { color: var(--flame); }
+.successor .chip { font: 600 .74rem/1 var(--body); color: var(--night); background: var(--flame); padding: .3rem .55rem; border-radius: 999px; }
